@@ -91,10 +91,20 @@ header {
   margin-top: 0.5rem;
 }
 
-.cta-button:hover {
+.cta-button:hover:not(:disabled) {
   background-color: var(--accent-hover);
   transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(51, 154, 240, 0.4);
+}
+
+.cta-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* --- EINGABEFELDER --- */
@@ -115,6 +125,18 @@ header {
   display: flex;
   flex-direction: column;
   margin-bottom: 1rem;
+}
+.input-group.flex-street {
+  flex: 0.8;
+}
+.input-group.flex-number {
+  flex: 0.2;
+}
+.input-group.flex-zip {
+  flex: 0.4;
+}
+.input-group.flex-city {
+  flex: 0.6;
 }
 
 label {
@@ -156,6 +178,7 @@ select:focus {
   border: none;
   color: var(--text-muted);
   cursor: pointer;
+  font-size: 0.85rem;
   font-weight: 600;
   border-bottom: 2px solid transparent;
   transition: var(--transition);
@@ -175,6 +198,14 @@ select:focus {
 }
 .hidden {
   display: none !important;
+}
+
+.loader {
+  margin: 2rem 0;
+  color: var(--accent);
+}
+.empty-hint {
+  margin-top: 2rem;
 }
 
 /* --- ERGEBNIS-KARTEN --- */
@@ -197,6 +228,7 @@ select:focus {
   font-size: 1.1rem;
   color: #fff;
   margin-bottom: 0.2rem;
+  padding-right: 2.5rem; /* Platz für den Favoriten-Stern */
 }
 .station-address {
   font-size: 0.85rem;
@@ -208,11 +240,43 @@ select:focus {
   font-size: 1.2rem;
   font-weight: 600;
 }
+.price-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.distance-info {
+  font-size: 0.85rem;
+}
+.status-badge {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: rgba(250, 82, 82, 0.15);
+  color: #ff8787;
+}
 .total-price-highlight {
   border-top: 1px dashed #373a40;
   padding-top: 0.5rem;
   margin-top: 0.5rem;
   color: #fff;
+}
+.cost-breakdown {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
+  line-height: 1.4;
+}
+.total-line {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+  margin-top: 0.5rem;
 }
 
 .fav-checkbox {
@@ -222,8 +286,18 @@ select:focus {
   cursor: pointer;
   color: var(--text-muted);
 }
+/* Checkbox optisch verstecken, aber per Tastatur/Screenreader erreichbar lassen */
 .fav-checkbox input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+}
+.fav-checkbox input:focus-visible + .star {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 .fav-checkbox .star {
   font-size: 1.5rem;
