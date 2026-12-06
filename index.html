@@ -17,6 +17,31 @@
     </header>
 
     <main class="app-layout">
+      <div
+        class="mode-switch"
+        role="radiogroup"
+        aria-label="Suchmodus"
+      >
+        <button
+          type="button"
+          class="mode-btn active"
+          role="radio"
+          aria-checked="true"
+          data-mode="single"
+        >
+          📍 Einzelner Ort
+        </button>
+        <button
+          type="button"
+          class="mode-btn"
+          role="radio"
+          aria-checked="false"
+          data-mode="route"
+        >
+          🧭 Route <span class="exp-badge">experimentell</span>
+        </button>
+      </div>
+
       <div class="filter-container">
         <button
           id="toggleFilterBtn"
@@ -28,43 +53,79 @@
         </button>
 
         <form id="filterSection" class="card input-section" novalidate>
-          <div class="row">
-            <div class="input-group flex-street">
-              <label for="street">Straße</label>
-              <input
-                type="text"
-                id="street"
-                placeholder="z.B. Musterstraße"
-                autocomplete="address-line1"
-              />
+          <!-- Modus: Einzelner Ort -->
+          <div data-mode-section="single">
+            <div class="row">
+              <div class="input-group flex-street">
+                <label for="street">Straße</label>
+                <input
+                  type="text"
+                  id="street"
+                  placeholder="z.B. Musterstraße"
+                  autocomplete="address-line1"
+                />
+              </div>
+              <div class="input-group flex-number">
+                <label for="number">Nr.</label>
+                <input type="text" id="number" placeholder="1" />
+              </div>
             </div>
-            <div class="input-group flex-number">
-              <label for="number">Nr.</label>
-              <input type="text" id="number" placeholder="1" />
+            <div class="row">
+              <div class="input-group flex-zip">
+                <label for="zip">PLZ</label>
+                <input
+                  type="text"
+                  id="zip"
+                  placeholder="12345"
+                  inputmode="numeric"
+                  maxlength="5"
+                  autocomplete="postal-code"
+                />
+              </div>
+              <div class="input-group flex-city">
+                <label for="city">Ort</label>
+                <input
+                  type="text"
+                  id="city"
+                  placeholder="Musterstadt"
+                  autocomplete="address-level2"
+                />
+              </div>
             </div>
           </div>
-          <div class="row">
-            <div class="input-group flex-zip">
-              <label for="zip">PLZ</label>
-              <input
-                type="text"
-                id="zip"
-                placeholder="12345"
-                inputmode="numeric"
-                maxlength="5"
-                autocomplete="postal-code"
-              />
+
+          <!-- Modus: Route (experimentell) -->
+          <div data-mode-section="route" class="hidden">
+            <p class="exp-notice">
+              🧪 <strong>Experimentell:</strong> Diese Funktion ist noch in
+              Arbeit. Gesucht wird rund um die Stopps deiner Route.
+            </p>
+
+            <div class="route-saved">
+              <select id="savedRoutes" aria-label="Gespeicherte Route laden">
+                <option value="">Gespeicherte Route laden…</option>
+              </select>
+              <button type="button" id="saveRouteBtn" class="small-btn">
+                Speichern
+              </button>
+              <button type="button" id="deleteRouteBtn" class="small-btn">
+                Löschen
+              </button>
             </div>
-            <div class="input-group flex-city">
-              <label for="city">Ort</label>
-              <input
-                type="text"
-                id="city"
-                placeholder="Musterstadt"
-                autocomplete="address-level2"
-              />
+
+            <div id="routeStops"></div>
+
+            <div class="route-actions">
+              <button type="button" id="addStopBtn" class="small-btn">
+                + Stopp
+              </button>
+              <button type="button" id="returnStopBtn" class="small-btn">
+                ↩ Zurück zum Start
+              </button>
             </div>
           </div>
+
+          <!-- Gemeinsam: Fahrzeug -->
           <div class="row">
             <div class="input-group">
               <label for="consumption">Verbrauch (L/100km)</label>
@@ -99,7 +160,7 @@
                 <option value="diesel">Diesel</option>
               </select>
             </div>
-            <div class="input-group">
+            <div class="input-group" data-mode-section="single">
               <label for="radius">Radius (km, max. 25)</label>
               <input
                 type="number"
@@ -110,6 +171,17 @@
                 inputmode="decimal"
               />
             </div>
+            <div class="input-group hidden" data-mode-section="route">
+              <label for="routeRadius">Radius um jeden Stopp (km, max. 10)</label>
+              <input
+                type="number"
+                id="routeRadius"
+                value="3"
+                min="1"
+                max="10"
+                inputmode="decimal"
+              />
+            </div>
           </div>
           <button id="calcBtn" type="submit" class="cta-button">
             Preise abrufen
@@ -117,7 +189,13 @@
         </form>
       </div>
 
-      <div class="tabs-container" role="tablist">
+      <div id="priceRuleHint" class="price-hint" aria-live="polite"></div>
+
+      <div
+        class="tabs-container"
+        role="tablist"
+        data-mode-section="single"
+      >
         <button
           class="tab-btn active"
           role="tab"
@@ -152,24 +230,35 @@
         <p id="loader-text">Suche Tankstellen...</p>
       </div>
 
-      <div id="tab-raw" class="tab-content active" role="tabpanel">
-        <div id="rawResultsList">
-          <p class="text-center text-muted empty-hint">Bitte Suche starten.</p>
+      <div data-mode-section="single">
+        <div id="tab-raw" class="tab-content active" role="tabpanel">
+          <div id="rawResultsList">
+            <p class="text-center text-muted empty-hint">Bitte Suche starten.</p>
+          </div>
+        </div>
+
+        <div id="tab-calc" class="tab-content" role="tabpanel">
+          <div id="calcResultsList">
+            <p class="text-center text-muted empty-hint">
+              Echte Kosten werden nach dem Suchen berechnet.
+            </p>
+          </div>
+        </div>
+
+        <div id="tab-fav" class="tab-content" role="tabpanel">
+          <div id="favResultsList">
+            <p class="text-center text-muted empty-hint">
+              Noch keine Favoriten gespeichert.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div id="tab-calc" class="tab-content" role="tabpanel">
-        <div id="calcResultsList">
+      <div data-mode-section="route" class="hidden">
+        <div id="routeSummary"></div>
+        <div id="routeResultsList">
           <p class="text-center text-muted empty-hint">
-            Echte Kosten werden nach dem Suchen berechnet.
-          </p>
-        </div>
-      </div>
-
-      <div id="tab-fav" class="tab-content" role="tabpanel">
-        <div id="favResultsList">
-          <p class="text-center text-muted empty-hint">
-            Noch keine Favoriten gespeichert.
+            Gib mindestens zwei Stopps ein und berechne die Route.
           </p>
         </div>
       </div>
